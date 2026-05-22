@@ -4,8 +4,14 @@ All notable changes to Linwarden are documented here.
 
 ## Unreleased
 
+## 0.14.0 - 2026-05-22
+
 - Added a Docker daemon config rule for explicitly disabled `userns-remap` when visible from local files.
-- Tightened DNF package metadata freshness collection to use explicit `repodata/repomd.xml` or `expired_repos.json` markers instead of cache directory mtimes.
+- Added static collection from Docker and Podman systemd drop-ins so exposed container runtime APIs are detected more reliably.
+- Improved package metadata freshness collection for APT list files and DNF `repodata/repomd.xml` or `expired_repos.json` markers.
+- Improved firewall posture detection by reading enabled systemd targets and preferring enabled firewall providers over disabled UFW markers.
+- Added PyPI release smoke tooling, a manual PyPI smoke workflow, and a reproducible install transcript for published releases.
+- Hardened release automation so GitHub release notes come from `CHANGELOG.md` and dry-run artifacts include the rendered notes.
 - Refactored rule evaluation around a registry of small rule functions so new checks no longer require editing one large evaluator body.
 
 ## 0.13.1 - 2026-05-19
