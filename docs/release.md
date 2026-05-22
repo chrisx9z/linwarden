@@ -45,19 +45,19 @@ The workflow run verifies that the requested version installs from PyPI, reports
 
 ## PyPI Install Smoke Transcript
 
-This transcript was captured from a fresh virtual environment against the published `linwarden==0.13.1` wheel on PyPI. Paths are shown through `SMOKE_VENV` so the commands stay copy-pasteable.
+This transcript was captured from a fresh virtual environment against the published `linwarden==0.14.0` wheel on PyPI. Paths are shown through `SMOKE_VENV` so the commands stay copy-pasteable.
 
 ```bash
 $ SMOKE_VENV="$(mktemp -d)/venv"
 $ python -m venv "$SMOKE_VENV"
-$ "$SMOKE_VENV/bin/python" -m pip install --no-cache-dir linwarden==0.13.1
-Collecting linwarden==0.13.1
-Downloading linwarden-0.13.1-py3-none-any.whl ...
+$ "$SMOKE_VENV/bin/python" -m pip install --no-cache-dir linwarden==0.14.0
+Collecting linwarden==0.14.0
+Downloading linwarden-0.14.0-py3-none-any.whl ...
 Installing collected packages: linwarden
-Successfully installed linwarden-0.13.1
+Successfully installed linwarden-0.14.0
 
 $ "$SMOKE_VENV/bin/linwarden" --version
-linwarden 0.13.1
+linwarden 0.14.0
 
 $ "$SMOKE_VENV/bin/linwarden" --help
 usage: linwarden [-h] [--version] {scan,profiles} ...

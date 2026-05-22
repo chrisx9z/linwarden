@@ -213,9 +213,9 @@ class ActionMetadataTests(unittest.TestCase):
 
         self.assertIn("## PyPI Install Smoke Transcript", docs)
         self.assertIn('python -m venv "$SMOKE_VENV"', docs)
-        self.assertIn("pip install --no-cache-dir linwarden==0.13.1", docs)
-        self.assertIn("Successfully installed linwarden-0.13.1", docs)
-        self.assertIn("linwarden 0.13.1", docs)
+        self.assertIn("pip install --no-cache-dir linwarden==0.14.0", docs)
+        self.assertIn("Successfully installed linwarden-0.14.0", docs)
+        self.assertIn("linwarden 0.14.0", docs)
         self.assertIn("usage: linwarden [-h] [--version] {scan,profiles} ...", docs)
 
     def test_pypi_smoke_workflow_runs_release_smoke_script(self) -> None:
