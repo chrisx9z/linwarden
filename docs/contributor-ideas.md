@@ -8,8 +8,9 @@ Use the GitHub issues as the source of truth for active contributor work. Keep n
 
 | Issue | Area | Scope | Acceptance focus |
 | --- | --- | --- | --- |
-| [#19](https://github.com/kingkyylian/linwarden/issues/19) | Docs | Add a short PyPI install smoke transcript. | Fresh environment, PyPI install for an explicit released version, `linwarden --version`, and one minimal CLI proof. |
-| [#21](https://github.com/kingkyylian/linwarden/issues/21) | Containers | Expand static container runtime posture from reliable local evidence. | Fixture-backed signal from local files only; no Docker/Podman/Kubernetes/systemctl calls and no safety inference from missing files. |
+| [#22](https://github.com/kingkyylian/linwarden/issues/22) | Services | Detect externally bound systemd socket units. | Fixture-backed `ListenStream` evidence from enabled socket units; ignore loopback and Unix sockets; no `systemctl` or live socket inspection. |
+| [#23](https://github.com/kingkyylian/linwarden/issues/23) | Schema | Tighten JSON report schema for externally consumed fields. | Constrain known enum-like fields and validate rendered fixture JSON against the schema, including non-empty container runtime signals. |
+| [#24](https://github.com/kingkyylian/linwarden/issues/24) | Docs | Add a terminal demo asset for launch materials. | Use synthetic fixture data, keep the asset small, and link it from launch-facing docs. |
 
 ## Completed Or Retired Candidates
 
@@ -19,6 +20,8 @@ Use the GitHub issues as the source of truth for active contributor work. Keep n
 | Rules | Refactor `rules.py` as checks grow. | Covered by the registry-based rule evaluator, which keeps rule metadata stable while moving each rule into a small function. |
 | Release | Add automated post-release install smoke guidance or workflow support. | Covered by `scripts/smoke_pypi_release.py`, `.github/workflows/pypi-smoke.yml`, and the release dry-run notes artifact flow. |
 | Rules | Add a narrow firewall posture edge case only when local files prove the state. | Covered by `680bca4`, which prevents disabled UFW config from hiding enabled nftables/firewalld markers. |
+| Docs | Add a short PyPI install smoke transcript. | Covered by `d073719` and refreshed for `v0.14.0` in `366285c`. |
+| Containers | Expand static container runtime posture from reliable local evidence. | Covered by `708fa3b`, which flags explicitly disabled Docker user namespace remapping without inferring safety from missing files. |
 
 ## Rule Quality Bar
 

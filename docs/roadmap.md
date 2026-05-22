@@ -3,8 +3,9 @@
 ## Near Term
 
 - Keep release verification tight now that PyPI publishing is live, including post-release install smoke tests.
-- Expand fixture-backed distro coverage for package metadata freshness and firewall posture.
-- Add static container runtime signals only when the evidence is reliable from files, config, groups, or systemd units.
+- Add fixture-backed detection for externally bound systemd socket units.
+- Tighten the public JSON report schema around known collector value sets.
+- Add a launch-ready terminal demo asset that uses synthetic fixture data.
 
 ## Later
 
