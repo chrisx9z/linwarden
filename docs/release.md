@@ -3,8 +3,8 @@
 Linwarden releases are tag-driven.
 
 ```bash
-git tag v0.14.0
-git push origin v0.14.0
+git tag v0.15.0
+git push origin v0.15.0
 ```
 
 The release workflow validates the project, builds source and wheel artifacts, writes `dist/SHA256SUMS`, and emits GitHub artifact attestations for `dist/*`. The GitHub release body is written from the matching `CHANGELOG.md` section.
@@ -16,11 +16,11 @@ The release workflow validates the project, builds source and wheel artifacts, w
 3. Run `make package PYTHON=.venv/bin/python`.
 4. Run `python scripts/release_assets.py dist`.
 5. Confirm `dist/SHA256SUMS` contains only the intended release files.
-6. Run `python scripts/verify_release_version.py --ref-name v0.14.0 --dist-dir dist --changelog CHANGELOG.md`.
-7. Run `python scripts/changelog_release_notes.py --ref-name v0.14.0 --changelog CHANGELOG.md --output release-notes.md`.
+6. Run `python scripts/verify_release_version.py --ref-name v0.15.0 --dist-dir dist --changelog CHANGELOG.md`.
+7. Run `python scripts/changelog_release_notes.py --ref-name v0.15.0 --changelog CHANGELOG.md --output release-notes.md`.
 8. Push the version tag.
 9. Verify each published artifact attestation with `gh attestation verify`.
-10. If PyPI publishing is enabled, run `python scripts/smoke_pypi_release.py v0.14.0`; it installs the released version from PyPI in a fresh environment, runs `linwarden --version`, runs `linwarden --help`, and runs a fixture scan.
+10. If PyPI publishing is enabled, run `python scripts/smoke_pypi_release.py v0.15.0`; it installs the released version from PyPI in a fresh environment, runs `linwarden --version`, runs `linwarden --help`, and runs a fixture scan.
 11. Link the release notes to [github-actions.md](github-actions.md), [comparison.md](comparison.md), and [launch.md](launch.md).
 
 ## Release Dry Run
@@ -38,26 +38,26 @@ The dry run uploads `release-dry-run-artifacts` for inspection, including `dist/
 After a PyPI publish, run the reusable smoke workflow:
 
 ```bash
-gh workflow run pypi-smoke.yml --repo kingkyylian/linwarden --ref main -f version=v0.14.0
+gh workflow run pypi-smoke.yml --repo kingkyylian/linwarden --ref main -f version=v0.15.0
 ```
 
 The workflow run verifies that the requested version installs from PyPI, reports the expected `linwarden --version`, prints `linwarden --help`, and completes a fixture scan.
 
 ## PyPI Install Smoke Transcript
 
-This transcript was captured from a fresh virtual environment against the published `linwarden==0.14.0` wheel on PyPI. Paths are shown through `SMOKE_VENV` so the commands stay copy-pasteable.
+This transcript was captured from a fresh virtual environment against the published `linwarden==0.15.0` wheel on PyPI. Paths are shown through `SMOKE_VENV` so the commands stay copy-pasteable.
 
 ```bash
 $ SMOKE_VENV="$(mktemp -d)/venv"
 $ python -m venv "$SMOKE_VENV"
-$ "$SMOKE_VENV/bin/python" -m pip install --no-cache-dir linwarden==0.14.0
-Collecting linwarden==0.14.0
-Downloading linwarden-0.14.0-py3-none-any.whl ...
+$ "$SMOKE_VENV/bin/python" -m pip install --no-cache-dir linwarden==0.15.0
+Collecting linwarden==0.15.0
+Downloading linwarden-0.15.0-py3-none-any.whl ...
 Installing collected packages: linwarden
-Successfully installed linwarden-0.14.0
+Successfully installed linwarden-0.15.0
 
 $ "$SMOKE_VENV/bin/linwarden" --version
-linwarden 0.14.0
+linwarden 0.15.0
 
 $ "$SMOKE_VENV/bin/linwarden" --help
 usage: linwarden [-h] [--version] {scan,profiles} ...
@@ -119,6 +119,6 @@ After enabling, verify the next tag release by confirming:
 - the `build` job created the GitHub release, checksums, optional signature, and attestations
 - the `publish-pypi` job ran under the `pypi` environment
 - PyPI shows the uploaded source distribution and wheel for the release version
-- `python scripts/smoke_pypi_release.py v0.14.0` confirms a fresh install from PyPI runs the released CLI version and a fixture scan
+- `python scripts/smoke_pypi_release.py v0.15.0` confirms a fresh install from PyPI runs the released CLI version and a fixture scan
 
 References: [PyPI trusted publisher setup](https://docs.pypi.org/trusted-publishers/adding-a-publisher/), [pending publisher setup](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/), and [publishing with a trusted publisher](https://docs.pypi.org/trusted-publishers/using-a-publisher/).

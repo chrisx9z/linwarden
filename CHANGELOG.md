@@ -4,6 +4,13 @@ All notable changes to Linwarden are documented here.
 
 ## Unreleased
 
+## 0.15.0 - 2026-05-23
+
+- Added static detection for enabled systemd socket units that expose non-loopback TCP `ListenStream` listeners.
+- Tightened the JSON report schema for package manager, firewall, and container runtime fields, and bumped the report schema to `1.9`.
+- Added a deterministic container-runtime fixture covering exposed Docker APIs, Docker group membership, and disabled Docker user namespace remapping.
+- Added a synthetic terminal demo asset and linked it from launch-oriented documentation.
+
 ## 0.14.0 - 2026-05-22
 
 - Added a Docker daemon config rule for explicitly disabled `userns-remap` when visible from local files.

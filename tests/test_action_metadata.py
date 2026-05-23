@@ -53,7 +53,7 @@ class ActionMetadataTests(unittest.TestCase):
     def test_github_actions_docs_use_the_composite_action(self) -> None:
         text = DOCS.read_text(encoding="utf-8")
 
-        self.assertIn("uses: kingkyylian/linwarden@v0.14.0", text)
+        self.assertIn("uses: kingkyylian/linwarden@v0.15.0", text)
         self.assertIn("upload-sarif: \"true\"", text)
         self.assertIn("add-summary: \"true\"", text)
         self.assertIn("vulnerability-feed-format: osv", text)
@@ -216,9 +216,9 @@ class ActionMetadataTests(unittest.TestCase):
 
         self.assertIn("## PyPI Install Smoke Transcript", docs)
         self.assertIn('python -m venv "$SMOKE_VENV"', docs)
-        self.assertIn("pip install --no-cache-dir linwarden==0.14.0", docs)
-        self.assertIn("Successfully installed linwarden-0.14.0", docs)
-        self.assertIn("linwarden 0.14.0", docs)
+        self.assertIn("pip install --no-cache-dir linwarden==0.15.0", docs)
+        self.assertIn("Successfully installed linwarden-0.15.0", docs)
+        self.assertIn("linwarden 0.15.0", docs)
         self.assertIn("usage: linwarden [-h] [--version] {scan,profiles} ...", docs)
 
     def test_pypi_smoke_workflow_runs_release_smoke_script(self) -> None:

@@ -3,6 +3,7 @@ import time
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Optional, TypedDict
 
 from linwarden.collectors import collect_host_snapshot
 from linwarden.rules import evaluate_snapshot
@@ -10,9 +11,20 @@ from linwarden.rules import evaluate_snapshot
 FIXTURE_DIR = Path(__file__).parent / "fixtures"
 
 
+class FixtureExpectation(TypedDict):
+    distro_id: str
+    hostname: str
+    manager: str
+    metadata_source: str
+    firewall: tuple[str, Optional[bool]]
+    systemd_marker: str
+    service_exposures: int
+    rules: set[str]
+
+
 class DistroFixtureTests(unittest.TestCase):
     def test_collects_realistic_supported_distro_roots(self) -> None:
-        fixture_expectations = {
+        fixture_expectations: dict[str, FixtureExpectation] = {
             "debian-root": {
                 "distro_id": "debian",
                 "hostname": "debian-fixture",
