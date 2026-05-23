@@ -1,4 +1,5 @@
 import hashlib
+import subprocess
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -269,6 +270,39 @@ class ReleaseAssetTests(unittest.TestCase):
                 "off",
             ],
         )
+
+    def test_smoke_pypi_release_retries_install_for_pypi_propagation(self) -> None:
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            fixture_root = root / "tests" / "fixtures" / "linux-root"
+            venv = root / "venv"
+            fixture_root.mkdir(parents=True)
+            commands: list[list[str]] = []
+            install_attempts = 0
+
+            def fake_run(command: list[str], **kwargs: object) -> SimpleNamespace:
+                nonlocal install_attempts
+                commands.append(command)
+                if command[-1] == "linwarden==1.2.3":
+                    install_attempts += 1
+                    if install_attempts == 1:
+                        raise subprocess.CalledProcessError(returncode=1, cmd=command)
+                if command[-1] == "--version":
+                    return SimpleNamespace(stdout="linwarden 1.2.3\n")
+                return SimpleNamespace(stdout="")
+
+            smoke_pypi_release(
+                "1.2.3",
+                fixture_root=fixture_root,
+                venv_path=venv,
+                python="python3",
+                runner=fake_run,
+                install_attempts=2,
+                install_delay_seconds=0,
+            )
+
+        install_commands = [command for command in commands if command[-1] == "linwarden==1.2.3"]
+        self.assertEqual(len(install_commands), 2)
 
     def test_smoke_pypi_release_rejects_mismatched_cli_version(self) -> None:
         with TemporaryDirectory() as temp_dir:
