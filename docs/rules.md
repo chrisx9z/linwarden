@@ -185,14 +185,14 @@ Linwarden currently reads UFW config state directly and infers firewalld or nfta
 
 ## Service Rules
 
-### LNX-SVC-001: Enabled service appears externally bound
+### LNX-SVC-001: Enabled systemd unit appears externally bound
 
 - Severity: medium
-- Evidence: enabled systemd service name and wildcard bind address from `ExecStart`.
-- Impact: The service may accept connections from non-local interfaces when network policy allows it.
+- Evidence: enabled systemd service or socket unit name and external address from `ExecStart` or `ListenStream`.
+- Impact: The systemd unit may accept connections from non-local interfaces when network policy allows it.
 - Remediation: Review whether external listening is required; bind to `127.0.0.1` or `::1` when only local access is needed.
 
-Linwarden follows enabled service markers under `/etc/systemd/system/*.wants/*.service` inside the scanned root. Detection is static and intentionally conservative: it looks for common bind/listen options that carry wildcard addresses such as `0.0.0.0` or `[::]`. It does not call `systemctl` or inspect live sockets.
+Linwarden follows enabled service markers under `/etc/systemd/system/*.wants/*.service` and enabled socket markers under `/etc/systemd/system/*.wants/*.socket` inside the scanned root. Detection is static and intentionally conservative: it looks for common service bind/listen options that carry wildcard addresses such as `0.0.0.0` or `[::]`, and for socket `ListenStream` TCP listeners that bind to non-loopback addresses. Loopback-only `ListenStream` values such as `127.0.0.1:9000` and `[::1]:9000`, plus Unix socket paths, are ignored. It does not call `systemctl` or inspect live sockets.
 
 ## Container Runtime Rules
 

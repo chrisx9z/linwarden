@@ -8,9 +8,7 @@ Use the GitHub issues as the source of truth for active contributor work. Keep n
 
 | Issue | Area | Scope | Acceptance focus |
 | --- | --- | --- | --- |
-| [#22](https://github.com/kingkyylian/linwarden/issues/22) | Services | Detect externally bound systemd socket units. | Fixture-backed `ListenStream` evidence from enabled socket units; ignore loopback and Unix sockets; no `systemctl` or live socket inspection. |
-| [#23](https://github.com/kingkyylian/linwarden/issues/23) | Schema | Tighten JSON report schema for externally consumed fields. | Constrain known enum-like fields and validate rendered fixture JSON against the schema, including non-empty container runtime signals. |
-| [#24](https://github.com/kingkyylian/linwarden/issues/24) | Docs | Add a terminal demo asset for launch materials. | Use synthetic fixture data, keep the asset small, and link it from launch-facing docs. |
+| _None currently listed_ | - | Add new candidates after they have a small fixture-backed acceptance path. | Keep scope compatible with rootless, read-only collection. |
 
 ## Completed Or Retired Candidates
 
@@ -22,6 +20,9 @@ Use the GitHub issues as the source of truth for active contributor work. Keep n
 | Rules | Add a narrow firewall posture edge case only when local files prove the state. | Covered by `680bca4`, which prevents disabled UFW config from hiding enabled nftables/firewalld markers. |
 | Docs | Add a short PyPI install smoke transcript. | Covered by `d073719` and refreshed for `v0.14.0` in `366285c`. |
 | Containers | Expand static container runtime posture from reliable local evidence. | Covered by `708fa3b`, which flags explicitly disabled Docker user namespace remapping without inferring safety from missing files. |
+| Services | Detect externally bound systemd socket units. | Covered by [#22](https://github.com/kingkyylian/linwarden/issues/22), which adds fixture-backed `ListenStream` exposure detection without live `systemctl` or socket inspection. |
+| Schema | Tighten JSON report schema for externally consumed fields. | Covered by [#23](https://github.com/kingkyylian/linwarden/issues/23), which constrains known value sets and validates rendered fixture JSON with non-empty container runtime signals. |
+| Docs | Add a terminal demo asset for launch materials. | Covered by [#24](https://github.com/kingkyylian/linwarden/issues/24), which adds a small synthetic fixture-root Markdown transcript under `docs/assets/`. |
 
 ## Rule Quality Bar
 

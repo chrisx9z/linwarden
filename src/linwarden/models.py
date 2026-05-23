@@ -60,6 +60,7 @@ class SystemdServiceExposure:
     source: str
     enabled_source: str
     exec_start: str
+    listen_stream: str = ""
 
 
 @dataclass(frozen=True)

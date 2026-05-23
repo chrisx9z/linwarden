@@ -7,6 +7,9 @@ CI_WORKFLOW = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "c
 RELEASE_WORKFLOW = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "release.yml"
 PYPI_SMOKE_WORKFLOW = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "pypi-smoke.yml"
 RELEASE_DOCS = Path(__file__).resolve().parents[1] / "docs" / "release.md"
+LAUNCH_DOCS = Path(__file__).resolve().parents[1] / "docs" / "launch.md"
+README = Path(__file__).resolve().parents[1] / "README.md"
+TERMINAL_DEMO = Path(__file__).resolve().parents[1] / "docs" / "assets" / "terminal-demo.md"
 
 
 class ActionMetadataTests(unittest.TestCase):
@@ -230,6 +233,21 @@ class ActionMetadataTests(unittest.TestCase):
         self.assertIn('python scripts/smoke_pypi_release.py "${{ inputs.version }}"', text)
         self.assertIn("gh workflow run pypi-smoke.yml", docs)
         self.assertIn("workflow run verifies", docs)
+
+    def test_launch_docs_link_synthetic_terminal_demo_asset(self) -> None:
+        demo = TERMINAL_DEMO.read_text(encoding="utf-8")
+        launch = LAUNCH_DOCS.read_text(encoding="utf-8")
+        readme = README.read_text(encoding="utf-8")
+
+        self.assertIn("linwarden scan --root tests/fixtures/linux-root --format markdown --fail-on off", demo)
+        self.assertIn("fixture-box", demo)
+        self.assertIn("6.8.7-fixture", demo)
+        self.assertIn("LNX-SSH-001", demo)
+        self.assertLess(TERMINAL_DEMO.stat().st_size, 5_000)
+        self.assertNotIn("kyylian", demo.lower())
+        self.assertNotIn("/Users/", demo)
+        self.assertIn("assets/terminal-demo.md", launch)
+        self.assertIn("docs/assets/terminal-demo.md", readme)
 
 
 if __name__ == "__main__":

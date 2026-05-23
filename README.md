@@ -79,6 +79,8 @@ PYTHONPATH=src python3 -m linwarden scan \
 
 Exit code `2` means at least one finding matched the selected threshold.
 
+See the [synthetic terminal demo](docs/assets/terminal-demo.md) for a Markdown scan transcript generated from the fixture root.
+
 ## Common Workflows
 
 | Workflow | Command or doc |
@@ -183,7 +185,7 @@ Suppressed findings remain visible in JSON and Markdown reports. SARIF output in
 | `LNX-PKG-003` | medium | Packages | Package metadata is stale. |
 | `LNX-PKG-004` | feed severity | Packages | A local vulnerability feed reports an affected package. |
 | `LNX-FW-001` | medium | Firewall | A known host firewall is disabled. |
-| `LNX-SVC-001` | medium | Services | An enabled systemd service appears externally bound. |
+| `LNX-SVC-001` | medium | Services | An enabled systemd unit appears externally bound. |
 | `LNX-CTR-001` | high | Containers | A container runtime API is bound to non-loopback TCP. |
 | `LNX-CTR-002` | high | Containers | The Docker group grants daemon-level access to non-root users. |
 

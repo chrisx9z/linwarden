@@ -486,15 +486,15 @@ def _systemd_service_exposures(snapshot: HostSnapshot) -> list[Finding]:
             Finding(
                 rule_id="LNX-SVC-001",
                 severity="medium",
-                title="Enabled service appears externally bound",
+                title="Enabled systemd unit appears externally bound",
                 category="services",
                 evidence=f"{exposure.name} enabled and bound to {exposure.bind}",
                 impact=(
-                    "An enabled service with a wildcard bind can accept connections "
+                    "An enabled systemd unit with an external bind can accept connections "
                     "from non-local interfaces when network policy allows it."
                 ),
                 remediation=(
-                    "Review whether the service must listen externally; bind it to "
+                    "Review whether the unit must listen externally; bind it to "
                     "127.0.0.1 or ::1 when only local access is needed."
                 ),
                 references=("man:systemd.service(5)", "man:systemd.unit(5)"),

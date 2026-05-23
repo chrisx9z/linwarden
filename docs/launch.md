@@ -62,6 +62,6 @@ Feedback on useful Linux hardening rules and distro fixtures would be valuable.
 - Pin the current release tag.
 - Attach `SHA256SUMS` and, if configured, `SHA256SUMS.asc`.
 - Confirm PyPI install smoke for the current version.
-- Add a terminal GIF or screenshot showing `linwarden scan --format markdown`.
+- Link the [synthetic terminal demo](assets/terminal-demo.md) showing `linwarden scan --root tests/fixtures/linux-root --format markdown --fail-on off`.
 - Link to [docs/github-actions.md](github-actions.md) from the release notes.
 - Open contributor-friendly issues from [docs/contributor-ideas.md](contributor-ideas.md).

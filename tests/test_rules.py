@@ -141,6 +141,30 @@ class RuleTests(unittest.TestCase):
         self.assertIn("0.0.0.0", by_rule["LNX-SVC-001"].evidence)
         self.assertIn("review", by_rule["LNX-SVC-001"].remediation.lower())
 
+    def test_flags_enabled_systemd_socket_with_external_listen_stream(self) -> None:
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            etc = root / "etc"
+            unit_dir = root / "usr" / "lib" / "systemd" / "system"
+            wants_dir = etc / "systemd" / "system" / "sockets.target.wants"
+            unit_dir.mkdir(parents=True)
+            wants_dir.mkdir(parents=True)
+            (etc / "os-release").parent.mkdir(parents=True, exist_ok=True)
+            (etc / "os-release").write_text('ID="debian"\n', encoding="utf-8")
+            unit = unit_dir / "fixture-api.socket"
+            unit.write_text("[Socket]\nListenStream=0.0.0.0:9000\n", encoding="utf-8")
+            (wants_dir / "fixture-api.socket").symlink_to("/usr/lib/systemd/system/fixture-api.socket")
+
+            snapshot = collect_host_snapshot(root=root, proc_root=root / "proc", etc_root=etc)
+
+        by_rule = {finding.rule_id: finding for finding in evaluate_snapshot(snapshot)}
+
+        self.assertEqual(by_rule["LNX-SVC-001"].severity, "medium")
+        self.assertEqual(by_rule["LNX-SVC-001"].title, "Enabled systemd unit appears externally bound")
+        self.assertIn("fixture-api.socket", by_rule["LNX-SVC-001"].evidence)
+        self.assertIn("0.0.0.0", by_rule["LNX-SVC-001"].evidence)
+        self.assertIn("review", by_rule["LNX-SVC-001"].remediation.lower())
+
     def test_flags_bridge_netfilter_and_bridge_forwarding_posture(self) -> None:
         with TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)

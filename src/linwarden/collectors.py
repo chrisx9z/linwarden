@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ipaddress
 import json
 import math
 import platform
@@ -376,12 +377,12 @@ def _path_exists_or_symlink(path: Path) -> bool:
 
 def _read_systemd_service_exposures(root: Path, etc_root: Path) -> tuple[SystemdServiceExposure, ...]:
     exposures: list[SystemdServiceExposure] = []
-    seen_services: set[str] = set()
+    seen_units: set[str] = set()
     for marker in _enabled_systemd_service_markers(etc_root):
         service_name = marker.name
-        if service_name in seen_services:
+        if service_name in seen_units:
             continue
-        seen_services.add(service_name)
+        seen_units.add(service_name)
         unit_text, unit_source = _read_systemd_unit_text(root, etc_root, service_name, marker)
         if not unit_text:
             continue
@@ -398,6 +399,29 @@ def _read_systemd_service_exposures(root: Path, etc_root: Path) -> tuple[Systemd
                 exec_start=exec_start,
             )
         )
+    for marker in _enabled_systemd_socket_markers(etc_root):
+        socket_name = marker.name
+        if socket_name in seen_units:
+            continue
+        seen_units.add(socket_name)
+        unit_text, unit_source = _read_systemd_unit_text(root, etc_root, socket_name, marker)
+        if not unit_text:
+            continue
+        for listen_stream in _unit_values(unit_text, "ListenStream", ("socket",)):
+            bind = _external_listen_stream_bind(listen_stream)
+            if bind is None:
+                continue
+            exposures.append(
+                SystemdServiceExposure(
+                    name=socket_name,
+                    bind=bind,
+                    source=unit_source,
+                    enabled_source=str(marker),
+                    exec_start="",
+                    listen_stream=listen_stream,
+                )
+            )
+            break
     return tuple(exposures)
 
 
@@ -532,11 +556,21 @@ def _is_external_tcp_endpoint(endpoint: str) -> bool:
     host = parsed.hostname
     if host is None:
         return False
-    return host not in {"localhost", "127.0.0.1", "::1"}
+    normalized_host = host.lower()
+    if normalized_host == "localhost":
+        return False
+    try:
+        return not ipaddress.ip_address(normalized_host).is_loopback
+    except ValueError:
+        return True
 
 
 def _enabled_systemd_service_markers(etc_root: Path) -> tuple[Path, ...]:
     return tuple(path for path in _enabled_systemd_unit_markers(etc_root) if path.name.endswith(".service"))
+
+
+def _enabled_systemd_socket_markers(etc_root: Path) -> tuple[Path, ...]:
+    return tuple(path for path in _enabled_systemd_unit_markers(etc_root) if path.name.endswith(".socket"))
 
 
 def _enabled_systemd_unit_markers(etc_root: Path) -> tuple[Path, ...]:
@@ -609,6 +643,51 @@ def _external_service_bind(unit_text: str) -> Optional[str]:
         if bind is not None:
             return bind
     return None
+
+
+def _external_listen_stream_bind(listen_stream: str) -> Optional[str]:
+    endpoint = _tcp_endpoint_from_listen_stream(listen_stream)
+    if endpoint is None or not _is_external_tcp_endpoint(endpoint):
+        return None
+    host = urlparse(endpoint).hostname
+    if host is None:
+        return None
+    if host == "::":
+        return "[::]"
+    return host
+
+
+def _tcp_endpoint_from_listen_stream(listen_stream: str) -> Optional[str]:
+    value = listen_stream.strip()
+    if not value or value.startswith(("/", "@")):
+        return None
+    if value.startswith("tcp://"):
+        endpoint = value
+    elif value.isdigit():
+        endpoint = f"tcp://0.0.0.0:{value}"
+    elif _looks_like_host_port(value):
+        endpoint = f"tcp://{value}"
+    else:
+        return None
+    if not _has_tcp_port(endpoint):
+        return None
+    return endpoint
+
+
+def _looks_like_host_port(value: str) -> bool:
+    if value.startswith("[") and "]:" in value:
+        return True
+    if value.count(":") != 1:
+        return False
+    host, port = value.rsplit(":", 1)
+    return bool(host) and port.isdigit()
+
+
+def _has_tcp_port(endpoint: str) -> bool:
+    try:
+        return urlparse(endpoint).port is not None
+    except ValueError:
+        return False
 
 
 _BIND_OPTION_NAMES = {

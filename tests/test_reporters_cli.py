@@ -11,8 +11,151 @@ from linwarden.reporters import render_json, render_markdown, render_sarif
 from linwarden.rules import evaluate_snapshot
 
 FIXTURE_ROOT = Path(__file__).parent / "fixtures" / "linux-root"
+CONTAINER_RUNTIME_FIXTURE_ROOT = Path(__file__).parent / "fixtures" / "container-runtime-root"
 FIXTURE_CONFIG = Path(__file__).parent / "fixtures" / "linwarden.json"
 REPORT_SCHEMA = Path(__file__).resolve().parents[1] / "schemas" / "report.schema.json"
+SUPPORTED_SCHEMA_KEYS = {
+    "$defs",
+    "$id",
+    "$ref",
+    "$schema",
+    "additionalProperties",
+    "const",
+    "enum",
+    "items",
+    "maximum",
+    "minimum",
+    "properties",
+    "required",
+    "title",
+    "type",
+}
+
+
+def _assert_schema_valid(testcase: unittest.TestCase, payload: object, schema: dict[str, object]) -> None:
+    _assert_schema_uses_supported_keywords(testcase, schema)
+    _validate_schema_value(testcase, payload, schema, schema, "$")
+
+
+def _assert_schema_uses_supported_keywords(
+    testcase: unittest.TestCase,
+    schema: dict[str, object],
+    path: str = "$",
+) -> None:
+    unsupported_keys = set(schema) - SUPPORTED_SCHEMA_KEYS
+    testcase.assertFalse(unsupported_keys, f"{path}: unsupported schema keywords {sorted(unsupported_keys)}")
+
+    defs = schema.get("$defs", {})
+    if isinstance(defs, dict):
+        for key, nested_schema in defs.items():
+            if isinstance(nested_schema, dict):
+                _assert_schema_uses_supported_keywords(testcase, nested_schema, f"{path}.$defs.{key}")
+
+    properties = schema.get("properties", {})
+    if isinstance(properties, dict):
+        for key, nested_schema in properties.items():
+            if isinstance(nested_schema, dict):
+                _assert_schema_uses_supported_keywords(testcase, nested_schema, f"{path}.properties.{key}")
+
+    items = schema.get("items")
+    if isinstance(items, dict):
+        _assert_schema_uses_supported_keywords(testcase, items, f"{path}.items")
+
+    additional_properties = schema.get("additionalProperties")
+    if isinstance(additional_properties, dict):
+        _assert_schema_uses_supported_keywords(testcase, additional_properties, f"{path}.additionalProperties")
+
+
+def _validate_schema_value(
+    testcase: unittest.TestCase,
+    value: object,
+    schema: dict[str, object],
+    root_schema: dict[str, object],
+    path: str,
+) -> None:
+    ref = schema.get("$ref")
+    if isinstance(ref, str):
+        schema = _schema_ref(root_schema, ref)
+
+    if "const" in schema:
+        testcase.assertEqual(value, schema["const"], path)
+
+    enum = schema.get("enum")
+    if isinstance(enum, list):
+        testcase.assertIn(value, enum, path)
+
+    expected_type = schema.get("type")
+    if expected_type is not None:
+        allowed_types = expected_type if isinstance(expected_type, list) else [expected_type]
+        testcase.assertTrue(_matches_json_type(value, allowed_types), f"{path}: expected {allowed_types}")
+
+    if isinstance(value, dict):
+        required = schema.get("required", [])
+        if isinstance(required, list):
+            testcase.assertTrue(set(required).issubset(value), f"{path}: missing required keys")
+        properties = schema.get("properties", {})
+        if isinstance(properties, dict):
+            for key, property_schema in properties.items():
+                if key in value and isinstance(property_schema, dict):
+                    _validate_schema_value(testcase, value[key], property_schema, root_schema, f"{path}.{key}")
+            additional_properties = schema.get("additionalProperties", True)
+            extra_keys = set(value) - set(properties)
+            if additional_properties is False:
+                testcase.assertFalse(extra_keys, f"{path}: unexpected keys {sorted(extra_keys)}")
+            elif isinstance(additional_properties, dict):
+                for key in extra_keys:
+                    _validate_schema_value(
+                        testcase,
+                        value[key],
+                        additional_properties,
+                        root_schema,
+                        f"{path}.{key}",
+                    )
+
+    if isinstance(value, list):
+        item_schema = schema.get("items")
+        if isinstance(item_schema, dict):
+            for index, item in enumerate(value):
+                _validate_schema_value(testcase, item, item_schema, root_schema, f"{path}[{index}]")
+
+    minimum = schema.get("minimum")
+    if isinstance(minimum, (int, float)) and isinstance(value, (int, float)) and not isinstance(value, bool):
+        testcase.assertGreaterEqual(value, minimum, path)
+    maximum = schema.get("maximum")
+    if isinstance(maximum, (int, float)) and isinstance(value, (int, float)) and not isinstance(value, bool):
+        testcase.assertLessEqual(value, maximum, path)
+
+
+def _schema_ref(root_schema: dict[str, object], ref: str) -> dict[str, object]:
+    if not ref.startswith("#/"):
+        raise AssertionError(f"unsupported schema ref: {ref}")
+    current: object = root_schema
+    for part in ref[2:].split("/"):
+        if not isinstance(current, dict):
+            raise AssertionError(f"invalid schema ref: {ref}")
+        current = current[part]
+    if not isinstance(current, dict):
+        raise AssertionError(f"invalid schema ref: {ref}")
+    return current
+
+
+def _matches_json_type(value: object, allowed_types: list[object]) -> bool:
+    for expected in allowed_types:
+        if expected == "null" and value is None:
+            return True
+        if expected == "object" and isinstance(value, dict):
+            return True
+        if expected == "array" and isinstance(value, list):
+            return True
+        if expected == "string" and isinstance(value, str):
+            return True
+        if expected == "boolean" and isinstance(value, bool):
+            return True
+        if expected == "integer" and isinstance(value, int) and not isinstance(value, bool):
+            return True
+        if expected == "number" and isinstance(value, (int, float)) and not isinstance(value, bool):
+            return True
+    return False
 
 
 class ReporterAndCliTests(unittest.TestCase):
@@ -24,7 +167,7 @@ class ReporterAndCliTests(unittest.TestCase):
         )
         payload = json.loads(render_json(snapshot, evaluate_snapshot(snapshot)))
 
-        self.assertEqual(payload["schema_version"], "1.7")
+        self.assertEqual(payload["schema_version"], "1.9")
         self.assertEqual(payload["host"]["hostname"], "fixture-box")
         self.assertEqual(payload["host"]["sshd_match_context"], [])
         self.assertEqual(payload["host"]["package_status"]["metadata_source"], "not found")
@@ -59,6 +202,32 @@ class ReporterAndCliTests(unittest.TestCase):
             set(payload["host"]),
         )
         self.assertEqual(schema["$defs"]["summary"]["required"], ["total", "by_severity", "score"])
+
+    def test_renders_systemd_socket_exposure_listen_stream_in_json(self) -> None:
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            etc = root / "etc"
+            unit_dir = root / "usr" / "lib" / "systemd" / "system"
+            wants_dir = etc / "systemd" / "system" / "sockets.target.wants"
+            unit_dir.mkdir(parents=True)
+            wants_dir.mkdir(parents=True)
+            (etc / "os-release").write_text('ID="debian"\n', encoding="utf-8")
+            unit = unit_dir / "fixture-api.socket"
+            unit.write_text("[Socket]\nListenStream=0.0.0.0:9000\n", encoding="utf-8")
+            (wants_dir / "fixture-api.socket").symlink_to("/usr/lib/systemd/system/fixture-api.socket")
+
+            snapshot = collect_host_snapshot(root=root, proc_root=root / "proc", etc_root=etc)
+
+        payload = json.loads(render_json(snapshot, evaluate_snapshot(snapshot)))
+        schema = json.loads(REPORT_SCHEMA.read_text(encoding="utf-8"))
+        exposure = payload["host"]["systemd_service_exposures"][0]
+
+        self.assertEqual(exposure["name"], "fixture-api.socket")
+        self.assertEqual(exposure["bind"], "0.0.0.0")
+        self.assertEqual(exposure["listen_stream"], "0.0.0.0:9000")
+        self.assertEqual(exposure["exec_start"], "")
+        self.assertEqual(set(schema["$defs"]["systemd_service_exposure"]["required"]), set(exposure))
+        self.assertIn("LNX-SVC-001", {finding["rule_id"] for finding in payload["findings"]})
 
     def test_renders_markdown_report_for_github_artifacts(self) -> None:
         snapshot = collect_host_snapshot(
@@ -107,6 +276,42 @@ class ReporterAndCliTests(unittest.TestCase):
         self.assertEqual(json_payload["host"]["container_runtime_signals"][0]["runtime"], "docker")
         self.assertIn("LNX-CTR-001", {finding["rule_id"] for finding in json_payload["findings"]})
         self.assertIn("LNX-CTR-001", {result["ruleId"] for result in sarif_payload["runs"][0]["results"]})
+
+    def test_json_report_schema_constrains_public_value_sets(self) -> None:
+        schema = json.loads(REPORT_SCHEMA.read_text(encoding="utf-8"))
+        defs = schema["$defs"]
+
+        self.assertEqual(defs["package_manager"]["enum"], ["apt", "dnf", "pacman", "apk", "unknown"])
+        self.assertEqual(defs["firewall_provider"]["enum"], ["ufw", "firewalld", "nftables", "unknown"])
+        self.assertEqual(defs["container_runtime"]["enum"], ["docker", "podman"])
+        self.assertEqual(
+            defs["container_runtime_signal_name"]["enum"],
+            ["tcp_api", "docker_group_members", "userns_remap_disabled"],
+        )
+        self.assertEqual(defs["package_status"]["properties"]["manager"]["$ref"], "#/$defs/package_manager")
+        self.assertEqual(defs["firewall_status"]["properties"]["provider"]["$ref"], "#/$defs/firewall_provider")
+        self.assertEqual(
+            defs["container_runtime_signal"]["properties"]["runtime"]["$ref"],
+            "#/$defs/container_runtime",
+        )
+        self.assertEqual(
+            defs["container_runtime_signal"]["properties"]["signal"]["$ref"],
+            "#/$defs/container_runtime_signal_name",
+        )
+
+    def test_validates_rendered_json_report_with_container_runtime_signals_against_schema(self) -> None:
+        snapshot = collect_host_snapshot(
+            root=CONTAINER_RUNTIME_FIXTURE_ROOT,
+            proc_root=CONTAINER_RUNTIME_FIXTURE_ROOT / "proc",
+            etc_root=CONTAINER_RUNTIME_FIXTURE_ROOT / "etc",
+        )
+        payload = json.loads(render_json(snapshot, evaluate_snapshot(snapshot)))
+        schema = json.loads(REPORT_SCHEMA.read_text(encoding="utf-8"))
+
+        self.assertEqual(payload["host"]["hostname"], "container-runtime-fixture")
+        self.assertEqual(payload["host"]["kernel_release"], "6.8.7-container-fixture")
+        self.assertGreaterEqual(len(payload["host"]["container_runtime_signals"]), 3)
+        _assert_schema_valid(self, payload, schema)
 
     def test_renders_configured_suppressions_transparently(self) -> None:
         snapshot = collect_host_snapshot(

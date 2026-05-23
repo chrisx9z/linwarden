@@ -1,6 +1,6 @@
 # JSON Report Schema
 
-Linwarden JSON reports are intended for CI and fleet ingestion. The current schema version is `1.7`.
+Linwarden JSON reports are intended for CI and fleet ingestion. The current schema version is `1.9`.
 
 The machine-readable JSON Schema artifact lives at [`schemas/report.schema.json`](../schemas/report.schema.json).
 
@@ -8,7 +8,7 @@ The machine-readable JSON Schema artifact lives at [`schemas/report.schema.json`
 
 ```json
 {
-  "schema_version": "1.7",
+  "schema_version": "1.9",
   "host": {},
   "summary": {},
   "findings": [],
@@ -33,7 +33,7 @@ The machine-readable JSON Schema artifact lives at [`schemas/report.schema.json`
 | `package_status` | object | Package manager and update counts when known. |
 | `firewall_status` | object | Host firewall provider and enabled state when known. |
 | `bridge_interfaces` | array | Linux bridge interfaces detected from sysfs. |
-| `systemd_service_exposures` | array | Enabled systemd services with static wildcard bind evidence. |
+| `systemd_service_exposures` | array | Enabled systemd service or socket units with static external TCP evidence. |
 | `container_runtime_signals` | array | Static container runtime posture signals when visible from local files. |
 | `package_vulnerabilities` | array | Package vulnerabilities loaded from an explicit local feed. |
 
@@ -41,12 +41,20 @@ The machine-readable JSON Schema artifact lives at [`schemas/report.schema.json`
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `manager` | string | Inferred package manager such as `apt`, `dnf`, `pacman`, `apk`, or `unknown`. |
+| `manager` | string enum | Inferred package manager: `apt`, `dnf`, `pacman`, `apk`, or `unknown`. |
 | `updates_available` | integer or null | Pending package update count when a rootless status source exposes it. |
 | `security_updates` | integer or null | Pending security update count when a rootless status source exposes it. |
 | `source` | string | Source used for update counts, or `not found`. |
 | `metadata_age_days` | integer or null | Age of the newest known local package metadata marker file. |
 | `metadata_source` | string | Source file used for metadata age, or `not found`. Cache directories alone are not treated as package metadata. |
+
+## Firewall Status
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `provider` | string enum | Host firewall provider: `ufw`, `firewalld`, `nftables`, or `unknown`. |
+| `enabled` | boolean or null | Known enabled state, or null when config exists but state is ambiguous. |
+| `source` | string | File or systemd marker path used as evidence, or `not found`. |
 
 ## Bridge Interface
 
@@ -62,18 +70,19 @@ The machine-readable JSON Schema artifact lives at [`schemas/report.schema.json`
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `name` | string | Service unit name. |
-| `bind` | string | Wildcard bind address detected in the service `ExecStart`. |
+| `name` | string | Systemd service or socket unit name. |
+| `bind` | string | External bind or listen address detected in `ExecStart` or `ListenStream`. |
 | `source` | string | Unit file path used as evidence. |
 | `enabled_source` | string | Enablement marker path used as evidence. |
-| `exec_start` | string | `ExecStart` line that carried the bind evidence. |
+| `exec_start` | string | `ExecStart` line that carried service bind evidence, or an empty string for socket exposure. |
+| `listen_stream` | string | `ListenStream` value that carried socket exposure evidence, or an empty string for service exposure. |
 
 ## Container Runtime Signal
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `runtime` | string | Runtime name such as `docker` or `podman`. |
-| `signal` | string | Signal type such as `tcp_api` or `docker_group_members`. |
+| `runtime` | string enum | Runtime name: `docker` or `podman`. |
+| `signal` | string enum | Signal type: `tcp_api`, `docker_group_members`, or `userns_remap_disabled`. |
 | `evidence` | string | Static evidence read from the scanned root. |
 | `source` | string | File path used as evidence. |
 

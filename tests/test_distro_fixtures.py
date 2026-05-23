@@ -84,7 +84,7 @@ class DistroFixtureTests(unittest.TestCase):
     def test_fixture_origin_and_sanitization_are_documented(self) -> None:
         text = (Path(__file__).resolve().parents[1] / "docs" / "fixture-roots.md").read_text(encoding="utf-8")
 
-        for fixture_name in ("debian-root", "fedora-root", "arch-root", "alpine-root"):
+        for fixture_name in ("debian-root", "fedora-root", "arch-root", "alpine-root", "container-runtime-root"):
             with self.subTest(fixture_name=fixture_name):
                 self.assertIn(f"`tests/fixtures/{fixture_name}`", text)
                 self.assertIn("sanitized", text.lower())

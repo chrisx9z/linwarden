@@ -13,7 +13,7 @@
   ],
   "properties": {
     "schema_version": {
-      "const": "1.7"
+      "const": "1.9"
     },
     "host": {
       "$ref": "#/$defs/host"
@@ -48,6 +48,40 @@
         "high",
         "medium",
         "low"
+      ]
+    },
+    "package_manager": {
+      "type": "string",
+      "enum": [
+        "apt",
+        "dnf",
+        "pacman",
+        "apk",
+        "unknown"
+      ]
+    },
+    "firewall_provider": {
+      "type": "string",
+      "enum": [
+        "ufw",
+        "firewalld",
+        "nftables",
+        "unknown"
+      ]
+    },
+    "container_runtime": {
+      "type": "string",
+      "enum": [
+        "docker",
+        "podman"
+      ]
+    },
+    "container_runtime_signal_name": {
+      "type": "string",
+      "enum": [
+        "tcp_api",
+        "docker_group_members",
+        "userns_remap_disabled"
       ]
     },
     "host": {
@@ -228,7 +262,7 @@
       ],
       "properties": {
         "manager": {
-          "type": "string"
+          "$ref": "#/$defs/package_manager"
         },
         "updates_available": {
           "type": [
@@ -266,7 +300,7 @@
       ],
       "properties": {
         "provider": {
-          "type": "string"
+          "$ref": "#/$defs/firewall_provider"
         },
         "enabled": {
           "type": [
@@ -324,7 +358,8 @@
         "bind",
         "source",
         "enabled_source",
-        "exec_start"
+        "exec_start",
+        "listen_stream"
       ],
       "properties": {
         "name": {
@@ -340,6 +375,9 @@
           "type": "string"
         },
         "exec_start": {
+          "type": "string"
+        },
+        "listen_stream": {
           "type": "string"
         }
       }
@@ -395,10 +433,10 @@
       ],
       "properties": {
         "runtime": {
-          "type": "string"
+          "$ref": "#/$defs/container_runtime"
         },
         "signal": {
-          "type": "string"
+          "$ref": "#/$defs/container_runtime_signal_name"
         },
         "evidence": {
           "type": "string"

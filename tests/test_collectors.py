@@ -212,6 +212,54 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(exposure.enabled_source, str(wants_dir / "fixture-api.service"))
         self.assertIn("--bind 0.0.0.0", exposure.exec_start)
 
+    def test_collects_enabled_systemd_socket_external_listen_stream_exposure(self) -> None:
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            etc = root / "etc"
+            unit_dir = root / "usr" / "lib" / "systemd" / "system"
+            wants_dir = etc / "systemd" / "system" / "sockets.target.wants"
+            unit_dir.mkdir(parents=True)
+            wants_dir.mkdir(parents=True)
+            (etc / "os-release").parent.mkdir(parents=True, exist_ok=True)
+            (etc / "os-release").write_text('ID="debian"\n', encoding="utf-8")
+
+            external_unit = unit_dir / "fixture-api.socket"
+            external_unit.write_text("[Socket]\nListenStream=0.0.0.0:9000\n", encoding="utf-8")
+            (wants_dir / "fixture-api.socket").symlink_to("/usr/lib/systemd/system/fixture-api.socket")
+
+            local_ipv4_unit = unit_dir / "fixture-local-ipv4.socket"
+            local_ipv4_unit.write_text("[Socket]\nListenStream=127.0.0.1:9001\n", encoding="utf-8")
+            (wants_dir / "fixture-local-ipv4.socket").symlink_to(
+                "/usr/lib/systemd/system/fixture-local-ipv4.socket"
+            )
+
+            local_ipv4_alias_unit = unit_dir / "fixture-local-ipv4-alias.socket"
+            local_ipv4_alias_unit.write_text("[Socket]\nListenStream=127.0.0.2:9003\n", encoding="utf-8")
+            (wants_dir / "fixture-local-ipv4-alias.socket").symlink_to(
+                "/usr/lib/systemd/system/fixture-local-ipv4-alias.socket"
+            )
+
+            local_ipv6_unit = unit_dir / "fixture-local-ipv6.socket"
+            local_ipv6_unit.write_text("[Socket]\nListenStream=[::1]:9002\n", encoding="utf-8")
+            (wants_dir / "fixture-local-ipv6.socket").symlink_to(
+                "/usr/lib/systemd/system/fixture-local-ipv6.socket"
+            )
+
+            unix_unit = unit_dir / "fixture-unix.socket"
+            unix_unit.write_text("[Socket]\nListenStream=/run/fixture-api.sock\n", encoding="utf-8")
+            (wants_dir / "fixture-unix.socket").symlink_to("/usr/lib/systemd/system/fixture-unix.socket")
+
+            snapshot = collect_host_snapshot(root=root, proc_root=root / "proc", etc_root=etc)
+
+        self.assertEqual(len(snapshot.systemd_service_exposures), 1)
+        exposure = snapshot.systemd_service_exposures[0]
+        self.assertEqual(exposure.name, "fixture-api.socket")
+        self.assertEqual(exposure.bind, "0.0.0.0")
+        self.assertEqual(exposure.source, str(external_unit))
+        self.assertEqual(exposure.enabled_source, str(wants_dir / "fixture-api.socket"))
+        self.assertEqual(exposure.listen_stream, "0.0.0.0:9000")
+        self.assertEqual(exposure.exec_start, "")
+
     def test_collects_bridge_interfaces_and_forwarding_posture(self) -> None:
         with TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
