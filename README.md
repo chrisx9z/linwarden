@@ -252,6 +252,8 @@ No network services or privileged permissions are required for the test suite.
 
 Linwarden is read-only by default. It does not modify host state, load kernel modules, call package managers, or send telemetry. Reports can contain host configuration details, so treat generated artifacts as operationally sensitive.
 
+Report vulnerabilities using the repository [security policy](SECURITY.md).
+
 ## Known Limits
 
 - Static SSH mode reads `sshd_config` plus simple `Include` directives; `Match` behavior may differ from effective OpenSSH config.
@@ -264,8 +266,6 @@ Linwarden is read-only by default. It does not modify host state, load kernel mo
 - Container runtime posture checks only report explicit static evidence from config, group, or enabled unit files; missing runtime files are unknown, not safe.
 - Missing files are treated as absent data so scans can run in containers and fixture roots.
 - Linwarden is a hardening triage tool, not a full CIS or DISA STIG compliance scanner.
-
-Please report vulnerabilities using [SECURITY.md](SECURITY.md).
 
 ## Roadmap
 
