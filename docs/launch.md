@@ -65,3 +65,4 @@ Feedback on useful Linux hardening rules and distro fixtures would be valuable.
 - Link the [synthetic terminal demo](assets/terminal-demo.md) showing `linwarden scan --root tests/fixtures/linux-root --format markdown --fail-on off`.
 - Link to [docs/github-actions.md](github-actions.md) from the release notes.
 - Open contributor-friendly issues from [docs/contributor-ideas.md](contributor-ideas.md).
+- Review the [repository metadata checklist](repository-metadata.md) before public launch posts.
