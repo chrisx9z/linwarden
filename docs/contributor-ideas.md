@@ -6,6 +6,8 @@ These are scoped issues that help Linwarden become more useful without changing 
 
 Use the GitHub issues as the source of truth for active contributor work. Keep new candidates small, fixture-backed, and compatible with Linwarden's rootless, read-only model.
 
+Use the [contributor issue curation checklist](contributor-issue-curation.md) when preparing new help wanted or good first issue work.
+
 | Issue | Area | Scope | Acceptance focus |
 | --- | --- | --- | --- |
 | _None currently listed_ | - | Add new candidates after they have a small fixture-backed acceptance path. | Keep scope compatible with rootless, read-only collection. |
